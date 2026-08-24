@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>GARCIA</title>
+<style>
+  :root{
+    --theme:#10b981;
+    --theme-dim:#0d7a5f;
+    --violet:#8b5cf6;
+    --bg:#050a08;
+    --bg2:#081410;
+    --panel:#0b1815;
+    --text:#dff7ee;
+    --dim:#7fa89a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
+    font-family: ui-monospace, "SF Mono", "Segoe UI Mono", Consolas, Menlo, monospace;
+    overflow:hidden;}
+  #app{position:fixed;inset:0;display:none;flex-direction:column;}
+
+  /* ===== BOOT SCREEN ===== */
+  #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;background:radial-gradient(ellipse at center, var(--bg2) 0%, var(--bg) 70%);
+    z-index:100; transition:opacity .8s ease;}
+  #boot .bootname{font-size:clamp(2.2rem,10vw,5rem);font-weight:800;letter-spacing:.35em;
+    background:linear-gradient(90deg, var(--theme), var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    padding-left:.35em;}
+  #boot .hr{width:min(70vw,420px);height:2px;margin:18px 0 26px;
+    background:linear-gradient(90deg, transparent, var(--theme), var(--violet), transparent);
+    box-shadow:0 0 12px var(--theme);}
+  #boot .synctext{letter-spacing:.25em;font-size:.85rem;color:var(--theme);
+    animation:blink 1.1s ease-in-out infinite;}
+  #boot .ver{position:absolute;bottom:22px;font-size:.65rem;letter-spacing:.2em;color:var(--dim);}
+  @keyframes blink{0%,100%{opacity:.15}50%{opacity:1}}
+
+  /* ===== ACTIVATION SCREEN ===== */
+  #activation{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;
+    justify-content:center;background:radial-gradient(ellipse at center, var(--bg2) 0%, var(--bg) 70%);
+    z-index:90;}
+  #activation .actname{font-size:clamp(2rem,9vw,4.2rem);font-weight:800;letter-spacing:.3em;
+    background:linear-gradient(90deg, var(--theme), var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:40px;
+    padding-left:.3em;}
+  #activateBtn{background:transparent;border:2px solid var(--theme);color:var(--theme);
+    font-family:inherit;font-size:1.05rem;letter-spacing:.15em;padding:16px 34px;
+    border-radius:6px;cursor:pointer;transition:.25s;box-shadow:0 0 18px rgba(16,185,129,.25);}
+  #activateBtn:hover{background:var(--theme);color:#04140f;box-shadow:0 0 30px rgba(16,185,129,.55);}
+  #activation .hint{margin-top:16px;font-size:.7rem;letter-spacing:.2em;color:var(--dim);}
+
+  /* ===== TOP BAR (API KEY) ===== */
+  #topbar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);
+    border-bottom:1px solid rgba(16,185,129,.25);}
+  #topbar input{flex:1;background:#03110c;border:1px solid rgba(16,185,129,.3);color:var(--text);
+    padding:7px 10px;border-radius:5px;font-family:inherit;font-size:.75rem;}
+  #topbar button{background:transparent;border:1px solid var(--theme);color:var(--theme);
+    padding:7px 12px;border-radius:5px;font-family:inherit;font-size:.7rem;cursor:pointer;letter-spacing:.08em;}
+  #topbar button:hover{background:var(--theme);color:#04140f;}
+  #keyStatus{font-size:.65rem;color:var(--dim);white-space:nowrap;}
+
+  /* ===== MAIN VOICE AREA ===== */
+  #voiceArea{display:flex;flex-direction:column;align-items:center;padding:18px 14px 6px;flex-shrink:0;}
+  #orbWrap{position:relative;width:180px;height:180px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;}
+  #orb{width:120px;height:120px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #d5fff0, var(--theme) 45%, #043d2c 100%);
+    box-shadow:0 0 40px rgba(16,185,129,.55), inset 0 0 30px rgba(255,255,255,.25);
+    animation:orbIdle 3.4s ease-in-out infinite;}
+  #orbWrap .ring{position:absolute;border-radius:50%;border:1.5px solid rgba(16,185,129,.5);}
+  #orbWrap .ring1{width:150px;height:150px;animation:ringPulse 3.4s ease-in-out infinite;}
+  #orbWrap .ring2{width:180px;height:180px;animation:ringPulse 3.4s ease-in-out infinite .3s;}
+  @keyframes orbIdle{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+  @keyframes ringPulse{0%,100%{opacity:.15;transform:scale(.94);}50%{opacity:.5;transform:scale(1.04);}}
+  body.state-listening #orb{animation:orbListen 1s ease-in-out infinite;box-shadow:0 0 55px rgba(16,185,129,.85), inset 0 0 30px rgba(255,255,255,.35);}
+  @keyframes orbListen{0%,100%{transform:scale(1);}50%{transform:scale(1.16);}}
+  body.state-thinking #orb{animation:orbThink .45s ease-in-out infinite;background:radial-gradient(circle at 35% 30%, #fff, var(--violet) 45%, #2b0a4a 100%);box-shadow:0 0 55px rgba(139,92,246,.8);}
+  @keyframes orbThink{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+  body.state-speaking #orb{animation:orbSpeak 1.6s ease-in-out infinite;}
+  @keyframes orbSpeak{0%,100%{transform:scale(1);}25%{transform:scale(1.08);}50%{transform:scale(1);}75%{transform:scale(1.1);}}
+
+  #assistantName{margin-top:10px;font-size:1.2rem;font-weight:700;letter-spacing:.25em;
+    background:linear-gradient(90deg, var(--theme), var(--violet));-webkit-background-clip:text;
+    background-clip:text;color:transparent;}
+  #statusLine{font-size:.68rem;letter-spacing:.2em;color:var(--dim);margin-top:2px;min-height:14px;}
+  #convo{width:100%;max-width:560px;margin-top:10px;font-size:.85rem;line-height:1.4;text-align:center;min-height:44px;}
+  #convo .you{color:var(--dim);}
+  #convo .him{color:var(--text);font-weight:600;}
+
+  #controls{display:flex;gap:10px;align-items:center;margin-top:12px;width:100%;max-width:560px;}
+  #textInput{flex:1;background:#03110c;border:1px solid rgba(16,185,129,.3);color:var(--text);
+    padding:10px 12px;border-radius:20px;font-family:inherit;font-size:.85rem;}
+  .roundbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--theme);background:transparent;
+    color:var(--theme);cursor:pointer;flex-shrink:0;font-size:1rem;display:flex;align-items:center;justify-content:center;}
+  .roundbtn:hover{background:var(--theme);color:#04140f;}
+  .roundbtn.stop{border-color:#ff5547;color:#ff5547;}
+  .roundbtn.stop:hover{background:#ff5547;color:#1a0403;}
+
+  /* ===== SECOND BRAIN ===== */
+  #brainSection{flex:1;display:flex;flex-direction:column;min-height:0;margin-top:10px;
+    border-top:1px solid rgba(16,185,129,.2);}
+  #brainBar{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap;}
+  #brainBar .title{font-weight:700;letter-spacing:.1em;font-size:.85rem;}
+  #brainBar .sub{font-size:.65rem;color:var(--dim);flex:1;letter-spacing:.05em;}
+  #brainBar .count{font-size:.65rem;color:var(--theme);white-space:nowrap;}
+  #brainBar button{background:transparent;border:1px solid rgba(16,185,129,.4);color:var(--theme);
+    width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:.85rem;}
+  #brainBar button:hover{background:var(--theme);color:#04140f;}
+  #graphContainer{flex:1;min-height:0;position:relative;}
+  #graphContainer svg{width:100%;height:100%;display:block;}
+  .node-label{fill:var(--text);font-size:11px;font-family:inherit;text-anchor:middle;pointer-events:none;}
+  .node-circle{cursor:pointer;}
+  #legend{display:flex;flex-wrap:wrap;gap:10px 16px;padding:6px 14px 12px;font-size:.62rem;color:var(--dim);align-items:center;}
+  #legend .item{display:flex;align-items:center;gap:5px;}
+  #legend .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  #legend .injected{color:#34d399;margin-left:auto;}
+
+  /* ===== NOTE EDITOR MODAL ===== */
+  #modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;
+    justify-content:center;z-index:200;padding:20px;}
+  #modal{background:var(--panel);border:1px solid rgba(16,185,129,.4);border-radius:10px;
+    padding:20px;width:100%;max-width:400px;box-shadow:0 0 40px rgba(0,0,0,.6);}
+  #modal h3{margin:0 0 14px;font-size:.9rem;letter-spacing:.1em;color:var(--theme);}
+  #modal label{display:block;font-size:.65rem;color:var(--dim);margin:10px 0 4px;letter-spacing:.08em;}
+  #modal input, #modal select, #modal textarea{width:100%;background:#03110c;
+    border:1px solid rgba(16,185,129,.3);color:var(--text);padding:8px 10px;border-radius:5px;
+    font-family:inherit;font-size:.8rem;}
+  #modal textarea{resize:vertical;min-height:70px;}
+  #modalBtns{display:flex;justify-content:space-between;margin-top:16px;gap:8px;}
+  #modalBtns button{flex:1;padding:9px;border-radius:6px;font-family:inherit;font-size:.72rem;
+    letter-spacing:.08em;cursor:pointer;}
+  #btnSave{background:var(--theme);border:1px solid var(--theme);color:#04140f;font-weight:700;}
+  #btnDelete{background:transparent;border:1px solid #ff5547;color:#ff5547;}
+  #btnCancel{background:transparent;border:1px solid var(--dim);color:var(--dim);}
+
+  #micError{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2a0a0a;
+    border:1px solid #ff5547;color:#ff9c94;padding:10px 16px;border-radius:8px;font-size:.72rem;
+    display:none;z-index:300;max-width:90vw;text-align:center;}
+
+  /* ===== MODULE ACTION BADGE (HUD) ===== */
+  #actionBadge{display:none;align-items:center;justify-content:center;background:#ff5547;color:#1a0403;
+    font-size:.62rem;font-weight:800;border-radius:10px;padding:2px 7px;letter-spacing:.02em;white-space:nowrap;}
+
+  /* ===== TABS ===== */
+  #tabBar{display:flex;gap:4px;padding:8px 14px 0;flex-wrap:wrap;flex-shrink:0;}
+  .tabBtn{background:transparent;border:1px solid rgba(16,185,129,.25);color:var(--dim);
+    padding:7px 12px;border-radius:6px 6px 0 0;font-family:inherit;font-size:.68rem;letter-spacing:.08em;
+    cursor:pointer;border-bottom:none;}
+  .tabBtn.active{color:var(--theme);border-color:var(--theme);background:rgba(16,185,129,.08);}
+  .tabPanel{display:none;flex:1;min-height:0;flex-direction:column;
+    animation:panelFade .35s ease;}
+  .tabPanel.active{display:flex;}
+  @keyframes panelFade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ===== GENERIC PANEL SCROLL AREA ===== */
+  .panelScroll{flex:1;overflow-y:auto;padding:10px 14px 16px;}
+  .panelBar{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;flex-wrap:wrap;}
+  .panelBar .title{font-weight:700;letter-spacing:.1em;font-size:.85rem;}
+  .panelBar .sub{font-size:.63rem;color:var(--dim);flex:1;}
+  .panelBar button{background:transparent;border:1px solid rgba(16,185,129,.4);color:var(--theme);
+    width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:.8rem;}
+  .panelBar button:hover{background:var(--theme);color:#04140f;}
+  .offlineWarn{margin:10px 14px;padding:10px 12px;border:1px dashed #ff5547;border-radius:8px;
+    color:#ff9c94;font-size:.7rem;text-align:center;}
+
+  /* ===== AGENDA ===== */
+  .agendaDayLabel{font-size:.65rem;letter-spacing:.15em;color:var(--theme);margin:14px 0 6px;
+    text-transform:uppercase;border-bottom:1px solid rgba(16,185,129,.15);padding-bottom:4px;}
+  .agendaItem{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-radius:6px;}
+  .agendaItem .dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  .agendaItem .time{font-size:.72rem;color:var(--dim);min-width:52px;}
+  .agendaItem .info .t{font-size:.82rem;}
+  .agendaItem .info .loc{font-size:.65rem;color:var(--dim);}
+  .agendaCountdown{font-size:.65rem;color:var(--violet);margin-top:2px;}
+  .agendaNext{border:1px solid rgba(139,92,246,.4);border-radius:8px;padding:10px;margin-bottom:8px;
+    background:rgba(139,92,246,.06);}
+
+  /* ===== EMAILS ===== */
+  .emailBucket{margin-bottom:14px;}
+  .emailBucketTitle{font-size:.68rem;letter-spacing:.12em;margin-bottom:6px;text-transform:uppercase;}
+  .emailBucketTitle.acao{color:var(--theme);}
+  .emailBucketTitle.info{color:var(--dim);}
+  .emailBucketTitle.ruido{color:#5f6b66;cursor:pointer;}
+  .emailItem{display:flex;gap:8px;padding:7px 6px;border-radius:6px;cursor:pointer;align-items:flex-start;}
+  .emailItem:hover{background:rgba(16,185,129,.06);}
+  .emailItem .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  .emailItem .from{font-size:.78rem;font-weight:600;}
+  .emailItem .summary{font-size:.72rem;color:var(--dim);}
+  .emailItem .when{font-size:.6rem;color:var(--dim);white-space:nowrap;margin-left:auto;}
+  .emailSnippet{font-size:.68rem;color:var(--dim);margin:4px 0 0 16px;display:none;border-left:2px solid rgba(16,185,129,.3);padding-left:8px;}
+
+  /* ===== NEWS ===== */
+  .newsSubject{font-size:.68rem;letter-spacing:.12em;color:var(--theme);margin:14px 0 6px;text-transform:uppercase;}
+  .newsItem{display:block;padding:6px 4px;font-size:.78rem;color:var(--text);text-decoration:none;border-radius:6px;}
+  .newsItem:hover{background:rgba(16,185,129,.06);}
+  .newsItem .src{font-size:.62rem;color:var(--dim);display:block;}
+
+  /* ===== DIGEST ===== */
+  #digestBtn{margin:10px 14px;background:transparent;border:1px solid var(--theme);color:var(--theme);
+    padding:10px;border-radius:8px;font-family:inherit;letter-spacing:.1em;cursor:pointer;font-size:.75rem;}
+  #digestBtn:hover{background:var(--theme);color:#04140f;}
+  #digestText{padding:6px 14px 16px;font-size:.85rem;line-height:1.6;white-space:pre-wrap;}
+
+  /* ===== SETTINGS MODAL ===== */
+  #settingsOverlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;
+    justify-content:center;z-index:250;padding:14px;}
+  #settingsModal{background:var(--panel);border:1px solid rgba(16,185,129,.4);border-radius:10px;
+    padding:18px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;box-shadow:0 0 40px rgba(0,0,0,.6);}
+  #settingsModal h3{margin:0 0 4px;font-size:.9rem;letter-spacing:.1em;color:var(--theme);}
+  #settingsModal .secTitle{font-size:.72rem;letter-spacing:.1em;color:var(--theme);margin:18px 0 8px;
+    border-bottom:1px solid rgba(16,185,129,.2);padding-bottom:4px;}
+  #settingsModal .hint{font-size:.63rem;color:var(--dim);line-height:1.5;margin-bottom:8px;}
+  #settingsModal label{display:block;font-size:.63rem;color:var(--dim);margin:8px 0 3px;letter-spacing:.05em;}
+  #settingsModal input, #settingsModal select{width:100%;background:#03110c;
+    border:1px solid rgba(16,185,129,.3);color:var(--text);padding:7px 9px;border-radius:5px;
+    font-family:inherit;font-size:.75rem;}
+  .cfgRow{display:flex;gap:6px;align-items:center;margin-bottom:6px;padding:8px;border:1px solid rgba(16,185,129,.15);
+    border-radius:6px;flex-wrap:wrap;}
+  .cfgRow input[type=text],.cfgRow input[type=password],.cfgRow input[type=color]{flex:1;min-width:80px;}
+  .cfgRow .rm{width:26px;height:26px;flex-shrink:0;background:transparent;border:1px solid #ff5547;color:#ff5547;
+    border-radius:5px;cursor:pointer;}
+  .addRowBtn{background:transparent;border:1px dashed var(--theme);color:var(--theme);padding:7px;width:100%;
+    border-radius:6px;font-family:inherit;font-size:.7rem;cursor:pointer;margin-top:4px;}
+  .modelChoice{display:flex;gap:6px;}
+  .modelChoice label{flex:1;border:1px solid rgba(16,185,129,.3);border-radius:6px;padding:8px;text-align:center;
+    font-size:.65rem;cursor:pointer;}
+  .modelChoice input{width:auto;margin-bottom:4px;}
+  .toggleRow{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:.72rem;}
+  #settingsCloseBtn{width:100%;margin-top:16px;background:var(--theme);border:1px solid var(--theme);
+    color:#04140f;font-weight:700;padding:10px;border-radius:6px;font-family:inherit;letter-spacing:.08em;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="bootname">GARCIA</div>
+  <div class="hr"></div>
+  <div class="synctext">SINCRONIZANDO DADOS...</div>
+  <div class="ver">v5.0 · REBUILD</div>
+</div>
+
+<div id="activation">
+  <div class="actname">GARCIA</div>
+  <button id="activateBtn">► ATIVAR SISTEMA</button>
+  <div class="hint">CLIQUE PARA INICIAR</div>
+</div>
+
+<div id="app">
+  <div id="topbar">
+    <input id="apiKeyInput" type="password" placeholder="Cole sua API key da Anthropic aqui...">
+    <button id="saveKeyBtn">SALVAR</button>
+    <span id="keyStatus"></span>
+    <span id="actionBadge">0 AÇÃO</span>
+    <button id="settingsBtn" title="Configurações">⚙</button>
+  </div>
+
+  <div id="voiceArea">
+    <div id="orbWrap">
+      <div class="ring ring1"></div>
+      <div class="ring ring2"></div>
+      <div id="orb"></div>
+    </div>
+    <div id="assistantName">GARCIA</div>
+    <div id="statusLine">ocioso</div>
+    <div id="convo"></div>
+    <div id="controls">
+      <button class="roundbtn" id="micBtn" title="Falar">🎤</button>
+      <input id="textInput" type="text" placeholder="ou digite e tecle Enter...">
+      <button class="roundbtn stop" id="stopBtn" title="Interromper fala">■</button>
+    </div>
+  </div>
+
+  <div id="tabBar">
+    <button class="tabBtn active" data-tab="brain">🧠 BRAIN</button>
+    <button class="tabBtn" data-tab="agenda">📅 AGENDA</button>
+    <button class="tabBtn" data-tab="emails">✉ E-MAILS</button>
+    <button class="tabBtn" data-tab="noticias">📰 NOTÍCIAS</button>
+    <button class="tabBtn" data-tab="digest">☀ DIGEST</button>
+  </div>
+
+  <div id="brainSection" class="tabPanel active" data-panel="brain">
+    <div id="brainBar">
+      <span class="title">🧠 SECOND BRAIN</span>
+      <span class="sub">contexto vivo da vida do Boss</span>
+      <span class="count" id="brainCount">0 notas · 0 áreas</span>
+      <button id="addNoteBtn" title="Nova nota">+</button>
+      <button id="reloadBtn" title="Recarregar grafo">⟳</button>
+    </div>
+    <div id="graphContainer"></div>
+    <div id="legend"></div>
+  </div>
+
+  <div id="agendaSection" class="tabPanel" data-panel="agenda">
+    <div class="panelBar">
+      <span class="title">📅 AGENDA</span>
+      <span class="sub" id="agendaSub">hoje + próximos 7 dias</span>
+      <button id="agendaReloadBtn" title="Atualizar">⟳</button>
+    </div>
+    <div class="panelScroll" id="agendaContent"></div>
+  </div>
+
+  <div id="emailsSection" class="tabPanel" data-panel="emails">
+    <div class="panelBar">
+      <span class="title">✉ E-MAILS</span>
+      <span class="sub" id="emailsSub">AÇÃO · INFO · RUÍDO</span>
+      <button id="emailsReloadBtn" title="Atualizar">⟳</button>
+    </div>
+    <div class="panelScroll" id="emailsContent"></div>
+  </div>
+
+  <div id="noticiasSection" class="tabPanel" data-panel="noticias">
+    <div class="panelBar">
+      <span class="title">📰 RADAR DE NOTÍCIAS</span>
+      <span class="sub" id="noticiasSub">seus assuntos</span>
+      <button id="noticiasReloadBtn" title="Atualizar">⟳</button>
+    </div>
+    <div class="panelScroll" id="noticiasContent"></div>
+  </div>
+
+  <div id="digestSection" class="tabPanel" data-panel="digest">
+    <div class="panelBar">
+      <span class="title">☀ MORNING DIGEST</span>
+      <span class="sub">bom dia, Boss</span>
+    </div>
+    <button id="digestBtn">▶ GERAR DIGEST AGORA</button>
+    <div class="panelScroll" id="digestText"></div>
+  </div>
+</div>
+
+<div id="modalOverlay">
+  <div id="modal">
+    <h3 id="modalTitle">NOVA NOTA</h3>
+    <label>Título</label>
+    <input id="fTitle" type="text" maxlength="30">
+    <label>Área</label>
+    <select id="fArea"></select>
+    <label>Conteúdo</label>
+    <textarea id="fBody"></textarea>
+    <div id="modalBtns">
+      <button id="btnDelete">Excluir</button>
+      <button id="btnCancel">Cancelar</button>
+      <button id="btnSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsOverlay">
+  <div id="settingsModal">
+    <h3>⚙ CONFIGURAÇÕES</h3>
+
+    <div class="secTitle">MOTOR</div>
+    <div class="modelChoice">
+      <label><input type="radio" name="modelLevel" value="economico"> ECONÔMICO<br><span style="color:var(--dim)">haiku</span></label>
+      <label><input type="radio" name="modelLevel" value="equilibrado"> EQUILIBRADO<br><span style="color:var(--dim)">sonnet</span></label>
+      <label><input type="radio" name="modelLevel" value="maximo"> MÁXIMO<br><span style="color:var(--dim)">opus</span></label>
+    </div>
+    <div class="toggleRow">
+      <span>Modo Economia (agenda/notícias/comandos locais sem gastar token)</span>
+      <input type="checkbox" id="economyToggle">
+    </div>
+
+    <div class="secTitle">📅 AGENDAS (link secreto iCal)</div>
+    <div class="hint">Google Agenda (computador) → ⚙ Configurações → clique na agenda à esquerda → "Integrar agenda" → copie o "Endereço secreto em formato iCal".<br>
+    Este link dá acesso de leitura à sua agenda. Fica salvo só no seu navegador e nunca é enviado para a IA.</div>
+    <div id="calendarRows"></div>
+    <button class="addRowBtn" id="addCalendarBtn">+ adicionar agenda</button>
+
+    <div class="secTitle">✉ CONTAS DE E-MAIL (senha de app)</div>
+    <div class="hint">
+      (a) Ative a verificação em 2 etapas: myaccount.google.com/security<br>
+      (b) Depois crie a senha de app em: myaccount.google.com/apppasswords (nome "Garcia")<br>
+      (c) Cole aqui a senha de 16 letras (NÃO é sua senha normal).<br>
+      Sua senha de app fica salva só no seu navegador e viaja apenas até a antena local e o seu provedor. Para a triagem, remetente/assunto/trecho vão à API da Anthropic. O Garcia só LÊ: nunca envia, responde, apaga ou marca nada.
+    </div>
+    <div id="emailRows"></div>
+    <button class="addRowBtn" id="addEmailBtn">+ adicionar conta</button>
+
+    <div class="secTitle">📰 NOTÍCIAS</div>
+    <label>Assuntos (separados por vírgula)</label>
+    <input type="text" id="newsSubjectsInput" placeholder="robótica educacional, inteligência artificial, educação, futebol">
+
+    <div class="secTitle">☀ DIGEST</div>
+    <label>Cidade para previsão do tempo</label>
+    <input type="text" id="digestCityInput" placeholder="São José do Rio Preto, SP">
+
+    <button id="settingsCloseBtn">SALVAR E FECHAR</button>
+  </div>
+</div>
+
+<div id="micError"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============== CONFIG ============== */
+var CONFIG = {
+  name: "Garcia",
+  address: "Boss",
+  themeColor: "#10b981",
+  persona: "sarcastico",
+  wakeWord: "ei garcia",
+  voiceGender: "feminina",
+  model: "claude-sonnet-5"
+};
+
+var AREA = {
+  metas:       { label:"Metas",       color:"#fbbf24" },
+  trabalho:    { label:"Carreira",    color:"#ff5547" },
+  projetos:    { label:"Projetos",    color:"#8b7cff" },
+  financas:    { label:"Finanças",    color:"#f7931a" },
+  aprendizado: { label:"Aprendizado", color:"#2dd4ff" },
+  saude:       { label:"Saúde",       color:"#10b981" },
+  relacoes:    { label:"Relações",    color:"#ec4899" },
+  meta:        { label:"Geral",       color:"#8a90a6" }
+};
+
+var DEFAULT_NOTES = [
+  { id:"n1",  area:"meta",        title:"Perfil",
+    body:"Roberto Donaire, 56 anos. Analista Técnico Educacional no CIE (Centro de Inovação Educacional) do SESI-SP. Mora em São José do Rio Preto/SP, Brasil." },
+  { id:"n2",  area:"metas",       title:"Metas Curto Prazo",
+    body:"Melhorar a robótica do SESI na categoria OBR RoboCup Resgate. Classificar a equipe FRC #9459 RPRT Hawks para o World Festival em Houston nesta temporada. Melhorar o inglês falado." },
+  { id:"n3",  area:"metas",       title:"Metas Longo Prazo",
+    body:"Melhorar todas as equipes SESI-SP nas categorias OBR Resgate, FRC e FLL da região, no horizonte de 1 a 3 anos." },
+  { id:"n4",  area:"trabalho",    title:"Trajetória",
+    body:"16 anos de casa no SESI-SP. Faltam 6 anos para se aposentar." },
+  { id:"n5",  area:"trabalho",    title:"Formação",
+    body:"Formado em Educação Física, Análise de Sistemas e Pedagogia. Pós-graduação em Gestão Educacional." },
+  { id:"n6",  area:"trabalho",    title:"Arbitragem",
+    body:"Juiz-chefe de modalidades da OBR Resgate e da Arena da FLL." },
+  { id:"n7",  area:"projetos",    title:"OBR Resgate",
+    body:"Trabalhando na evolução da robótica do SESI na categoria OBR RoboCup Resgate para a nova temporada." },
+  { id:"n8",  area:"projetos",    title:"FLL Temporada",
+    body:"Preparação da nova temporada da FLL (FIRST LEGO League)." },
+  { id:"n9",  area:"projetos",    title:"FRC Temporada",
+    body:"Preparação da nova temporada da FRC, com foco na equipe #9459 RPRT Hawks." },
+  { id:"n10", area:"financas",    title:"Aposentadoria",
+    body:"Precisa organizar um jeito de poupar dinheiro, formando uma reserva para quando se aposentar poder fazer uma viagem extravagante." },
+  { id:"n11", area:"aprendizado", title:"IA",
+    body:"Quer aprender sobre Inteligência Artificial. Também está trabalhando para melhorar o inglês falado." },
+  { id:"n12", area:"saude",       title:"Saúde",
+    body:"Precisa voltar à academia (treinava 2 a 3 vezes por semana à tarde). Possui sequelas de dois AVCs, com dificuldade de caminhada e de escrita." }
+];
+
+var DEFAULT_REL = [
+  ["n2","n7"],["n2","n8"],["n2","n9"],["n2","n4"],["n2","n11"],
+  ["n3","n7"],["n3","n8"],["n3","n9"],["n3","n4"],
+  ["n1","n4"],["n1","n5"],["n1","n6"],
+  ["n4","n6"],["n6","n7"],["n6","n8"],
+  ["n10","n1"],["n12","n1"],["n11","n1"],
+  ["n7","n9"]
+];
+
+/* ============== STATE ============== */
+var NOTES = [];
+var REL = [];
+var history = [];
+var state = "idle";   // idle | listening | thinking | speaking
+var busy = false;
+var awaitingCommand = false;
+var recognition = null;
+var voices = [];
+var selectedVoice = null;
+var edgesData = [];
+var synapses = [];
+var rafId = null;
+var lastFrameTime = null;
+var editingId = null;
+
+/* ============== PERSISTENCE ============== */
+function loadBrain(){
+  try{
+    var raw = localStorage.getItem("jarvis_notes");
+    if(raw){
+      var parsed = JSON.parse(raw);
+      NOTES = parsed.notes && parsed.notes.length ? parsed.notes : DEFAULT_NOTES.slice();
+      REL = parsed.rel && parsed.rel.length ? parsed.rel : DEFAULT_REL.slice();
+    } else {
+      NOTES = DEFAULT_NOTES.slice();
+      REL = DEFAULT_REL.slice();
+      saveBrain();
+    }
+  }catch(e){
+    NOTES = DEFAULT_NOTES.slice();
+    REL = DEFAULT_REL.slice();
+  }
+}
+function saveBrain(){
+  try{
+    localStorage.setItem("jarvis_notes", JSON.stringify({notes:NOTES, rel:REL}));
+  }catch(e){}
+}
+
+/* ============== BOOT / ACTIVATION ============== */
+window.addEventListener("load", function(){
+  loadBrain();
+  populateAreaSelect();
+  setTimeout(function(){
+    var boot = document.getElementById("boot");
+    boot.style.opacity = "0";
+    setTimeout(function(){
+      boot.style.display = "none";
+      document.getElementById("activation").style.display = "flex";
+    }, 800);
+  }, 2200);
+});
+
+document.getElementById("activateBtn").addEventListener("click", function(){
+  document.getElementById("activation").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  initVoices();
+  initRecognition();
+  renderGraph();
+  updateBrainCount();
+  loadKeyStatus();
+  startAnimationLoop();
+
+  var greeting = "Sistemas online. Estou ouvindo, " + CONFIG.address + ".";
+  displayHim(greeting);
+  speak(greeting);
+  try{ recognition && recognition.start(); }catch(e){}
+});
+
+/* ============== API KEY ============== */
+function loadKeyStatus(){
+  var k = localStorage.getItem("anthropic_key");
+  document.getElementById("keyStatus").textContent = k ? "chave configurada" : "sem chave";
+  if(k) document.getElementById("apiKeyInput").value = k;
+}
+document.getElementById("saveKeyBtn").addEventListener("click", function(){
+  var v = document.getElementById("apiKeyInput").value.trim();
+  if(v){
+    localStorage.setItem("anthropic_key", v);
+    document.getElementById("keyStatus").textContent = "chave configurada";
+  }
+});
+
+/* ============== ORB / STATE ============== */
+function setState(s){
+  state = s;
+  document.body.classList.remove("state-idle","state-listening","state-thinking","state-speaking");
+  document.body.classList.add("state-"+s);
+  var labels = {idle:"ocioso", listening:"ouvindo...", thinking:"pensando...", speaking:"falando..."};
+  document.getElementById("statusLine").textContent = labels[s] || s;
+}
+setState("idle");
+
+document.getElementById("orbWrap").addEventListener("click", activateListening);
+document.getElementById("micBtn").addEventListener("click", activateListening);
+function activateListening(){
+  if(busy) return;
+  awaitingCommand = true;
+  setState("listening");
+  try{ recognition && recognition.start(); }catch(e){}
+}
+
+document.getElementById("stopBtn").addEventListener("click", function(){
+  window.speechSynthesis.cancel();
+  busy = false;
+  setState("idle");
+});
+
+/* ============== TEXT INPUT ALTERNATIVE ============== */
+document.getElementById("textInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){
+    var v = this.value.trim();
+    if(v){
+      this.value = "";
+      displayYou(v);
+      processCommand(v);
+    }
+  }
+});
+
+function displayYou(t){
+  document.getElementById("convo").innerHTML = '<div class="you">Boss: '+escapeHtml(t)+'</div>';
+}
+function displayHim(t){
+  document.getElementById("convo").innerHTML += '<div class="him">'+CONFIG.name+': '+escapeHtml(t)+'</div>';
+}
+function escapeHtml(s){
+  var d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+/* ============== SPEECH RECOGNITION (STT) ============== */
+function normalize(s){
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+}
+
+function initRecognition(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    showMicError("Reconhecimento de voz não é suportado neste navegador. Use o campo de texto.");
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = "pt-BR";
+  recognition.continuous = true;
+  recognition.interimResults = false;
+
+  recognition.onresult = function(event){
+    if(busy) return;
+    var res = event.results[event.results.length - 1];
+    if(!res || !res[0]) return;
+    var transcript = res[0].transcript || "";
+    var norm = normalize(transcript);
+    if(!norm) return;
+
+    if(awaitingCommand){
+      awaitingCommand = false;
+      displayYou(transcript);
+      processCommand(transcript);
+      return;
+    }
+
+    var wakeNorm = normalize(CONFIG.wakeWord);
+    var idx = norm.indexOf(wakeNorm);
+    if(idx >= 0){
+      var remainderNorm = norm.slice(idx + wakeNorm.length).trim();
+      if(remainderNorm.length > 2){
+        displayYou(transcript);
+        processCommand(transcript);
+      } else {
+        awaitingCommand = true;
+        setState("listening");
+      }
+    }
+  };
+
+  recognition.onerror = function(event){
+    if(event.error === "not-allowed" || event.error === "permission-denied"){
+      showMicError("Permissão de microfone negada. Habilite o microfone nas configurações do navegador.");
+    }
+    if(event.error === "no-speech"){
+      // silêncio normal, ignore
+    }
+  };
+
+  recognition.onend = function(){
+    if(!busy){
+      try{ recognition.start(); }catch(e){ /* já iniciado, ignore */ }
+    } else {
+      setTimeout(function(){
+        try{ recognition.start(); }catch(e){}
+      }, 300);
+    }
+  };
+}
+
+function showMicError(msg){
+  var el = document.getElementById("micError");
+  el.textContent = msg;
+  el.style.display = "block";
+  setTimeout(function(){ el.style.display = "none"; }, 6000);
+}
+
+/* ============== SPEECH SYNTHESIS (TTS) ============== */
+function initVoices(){
+  function loadVoices(){
+    voices = window.speechSynthesis.getVoices();
+    var ptVoices = voices.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf("pt") === 0; });
+    var genderWord = CONFIG.voiceGender === "feminina" ? ["female","fem","maria","luciana","joana","female"] : ["male","masc","daniel","ricardo"];
+    var match = ptVoices.find(function(v){
+      var n = v.name.toLowerCase();
+      return genderWord.some(function(g){ return n.indexOf(g) >= 0; });
+    });
+    selectedVoice = match || ptVoices[0] || voices[0] || null;
+  }
+  loadVoices();
+  if(window.speechSynthesis.onvoiceschanged !== undefined){
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+}
+
+function speak(text){
+  if(!text){ setState("idle"); busy = false; return; }
+  busy = true;
+  setState("speaking");
+  window.speechSynthesis.cancel();
+  var utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "pt-BR";
+  if(selectedVoice) utter.voice = selectedVoice;
+  utter.rate = 1.0;
+  utter.onend = function(){
+    busy = false;
+    setState("idle");
+  };
+  utter.onerror = function(){
+    busy = false;
+    setState("idle");
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+/* ============== CLAUDE API ============== */
+function buildSystemPrompt(){
+  var personaText = "Você é " + CONFIG.name + ", um assistente de voz pessoal sarcástico, espirituoso e afiado, mas competente e leal. " +
+    "Você sempre se dirige ao usuário como \"" + CONFIG.address + "\". " +
+    "Solte comentários irônicos e sarcásticos ocasionais, sem nunca deixar de ser realmente útil e preciso.";
+
+  var rules = "Responda SEMPRE em português do Brasil, em 2 a 4 frases curtas, no formato falado (será convertido em voz). " +
+    "NUNCA use emojis, markdown, asteriscos, títulos ou listas. Apenas texto corrido natural.";
+
+  var brainText = "SECOND BRAIN (contexto de vida de " + CONFIG.address + ", use para personalizar TODAS as respostas):\n";
+  var byArea = {};
+  NOTES.forEach(function(n){
+    if(!byArea[n.area]) byArea[n.area] = [];
+    byArea[n.area].push(n);
+  });
+  Object.keys(byArea).forEach(function(a){
+    var label = (AREA[a] && AREA[a].label) || a;
+    brainText += "- " + label + ": ";
+    brainText += byArea[a].map(function(n){ return n.title + " (" + n.body + ")"; }).join(" | ");
+    brainText += "\n";
+  });
+
+  var memoryProtocol = "PROTOCOLO DE MEMÓRIA VIVA: se " + CONFIG.address + " revelar algo novo e duradouro sobre a vida dele " +
+    "(uma meta, projeto, informação de carreira, finanças, aprendizado, saúde ou relação), TERMINE sua resposta com uma linha " +
+    "no formato EXATO [[SAVE:area|titulo|texto]], onde area é uma destas: metas, trabalho, projetos, financas, aprendizado, saude, relacoes, meta. " +
+    "Se já existir uma nota com esse título, ela será atualizada; senão, uma nova nasce. " +
+    "Inclua essa linha SOMENTE quando houver informação realmente nova para guardar.";
+
+  return personaText + "\n\n" + rules + "\n\n" + brainText + "\n" + memoryProtocol;
+}
+
+function processCommand(text){
+  busy = true;
+  setState("thinking");
+  callClaude(text);
+}
+
+function callClaude(userText){
+  var key = localStorage.getItem("anthropic_key");
+  if(!key){
+    var msg = "Não encontrei uma chave de API. Por favor, cole sua chave no campo do topo.";
+    displayHim(msg);
+    speak(msg);
+    return;
+  }
+
+  history.push({ role:"user", content: userText });
+  var systemPrompt = buildSystemPrompt();
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      model: CONFIG.model,
+      max_tokens: 400,
+      system: systemPrompt,
+      messages: history
+    })
+  }).then(function(res){
+    if(!res.ok){
+      var msg = "Deu erro ao contatar meu cérebro. Confira se a chave da API está correta.";
+      displayHim(msg);
+      speak(msg);
+      throw new Error("http-error");
+    }
+    return res.json();
+  }).then(function(data){
+    var text = (data && data.content && data.content[0] && data.content[0].text) ? data.content[0].text : "";
+    if(!text){
+      var msg = "Não recebi nenhuma resposta. Pode tentar de novo, Boss.";
+      displayHim(msg);
+      speak(msg);
+      return;
+    }
+    var saveRegex = /\[\[SAVE:([a-z_]+)\|([^|]+)\|([\s\S]+?)\]\]/;
+    var m = text.match(saveRegex);
+    var newNodeId = null;
+    if(m){
+      newNodeId = upsertNote(m[1].trim(), m[2].trim(), m[3].trim());
+      text = text.replace(saveRegex, "").trim();
+    }
+    history.push({ role:"assistant", content: text });
+    displayHim(text);
+    speak(text);
+    if(newNodeId){
+      renderGraph();
+      updateBrainCount();
+      flashNode(newNodeId);
+    }
+  }).catch(function(err){
+    if(err.message !== "http-error"){
+      var msg = "Não consegui me conectar à internet. Verifique sua conexão.";
+      displayHim(msg);
+      speak(msg);
+    }
+  });
+}
+
+/* ============== NOTES CRUD ============== */
+function slugId(title){
+  return "n_" + title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"") + "_" + Date.now();
+}
+
+function upsertNote(area, title, body){
+  if(!AREA[area]) area = "meta";
+  var existing = NOTES.find(function(n){ return n.title.toLowerCase() === title.toLowerCase(); });
+  if(existing){
+    existing.body = body;
+    existing.area = area;
+    saveBrain();
+    return existing.id;
+  } else {
+    var id = slugId(title);
+    NOTES.push({ id:id, area:area, title:title, body:body });
+    var hub = NOTES.find(function(n){ return n.area === "metas"; });
+    if(hub) REL.push([hub.id, id]);
+    saveBrain();
+    return id;
+  }
+}
+
+function deleteNote(id){
+  NOTES = NOTES.filter(function(n){ return n.id !== id; });
+  REL = REL.filter(function(p){ return p[0] !== id && p[1] !== id; });
+  saveBrain();
+}
+
+function updateBrainCount(){
+  var areas = {};
+  NOTES.forEach(function(n){ areas[n.area] = true; });
+  document.getElementById("brainCount").textContent =
+    NOTES.length + " notas · " + Object.keys(areas).length + " áreas";
+}
+
+/* ============== GRAPH RENDERING ============== */
+function renderGraph(){
+  var container = document.getElementById("graphContainer");
+  var W = 1000, H = 540;
+  var cx = W/2, cy = H/2;
+  var rx = W*0.38, ry = H*0.36;
+
+  var positions = {};
+  var connCount = {};
+  NOTES.forEach(function(n){ connCount[n.id] = 0; });
+  REL.forEach(function(p){
+    if(connCount[p[0]] !== undefined) connCount[p[0]]++;
+    if(connCount[p[1]] !== undefined) connCount[p[1]]++;
+  });
+
+  NOTES.forEach(function(n, i){
+    var angle = (i / NOTES.length) * Math.PI * 2 - Math.PI/2;
+    positions[n.id] = { x: cx + rx*Math.cos(angle), y: cy + ry*Math.sin(angle) };
+  });
+
+  edgesData = [];
+  REL.forEach(function(p, i){
+    var a = positions[p[0]], b = positions[p[1]];
+    if(!a || !b) return;
+    var noteA = NOTES.find(function(n){ return n.id === p[0]; });
+    var midx = (a.x+b.x)/2, midy = (a.y+b.y)/2;
+    var ctrl = { x: midx + (cx-midx)*0.35, y: midy + (cy-midy)*0.35 };
+    edgesData.push({ a:a, b:b, c:ctrl, color: (AREA[noteA.area]||AREA.meta).color, idx:i });
+  });
+
+  var svg = '';
+  svg += '<defs>';
+  svg += '<radialGradient id="coreGrad" cx="50%" cy="40%" r="60%">';
+  svg += '<stop offset="0%" stop-color="#f0e6ff"/><stop offset="45%" stop-color="' + CONFIG.themeColor + '"/><stop offset="100%" stop-color="#3a0a66"/>';
+  svg += '</radialGradient>';
+  svg += '<linearGradient id="edgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">';
+  svg += '<stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#2dd4ff"/>';
+  svg += '</linearGradient>';
+  svg += '<filter id="glow" x="-100%" y="-100%" width="300%" height="300%">';
+  svg += '<feGaussianBlur stdDeviation="6" result="blur"/>';
+  svg += '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>';
+  svg += '</filter>';
+  svg += '</defs>';
+
+  // rays core -> node
+  NOTES.forEach(function(n){
+    var p = positions[n.id];
+    var color = (AREA[n.area]||AREA.meta).color;
+    svg += '<line x1="'+cx+'" y1="'+cy+'" x2="'+p.x+'" y2="'+p.y+'" stroke="'+color+'" stroke-width="1" opacity="0.22"/>';
+  });
+
+  // edges (bezier)
+  edgesData.forEach(function(e, i){
+    var d = 'M '+e.a.x+' '+e.a.y+' Q '+e.c.x+' '+e.c.y+' '+e.b.x+' '+e.b.y;
+    svg += '<path d="'+d+'" fill="none" stroke="url(#edgeGrad)" stroke-width="1.4" opacity="0.5" ' +
+      'stroke-dasharray="6 5" class="edge-line" id="edge-'+i+'">';
+    svg += '<animate attributeName="stroke-dashoffset" from="0" to="-100" dur="'+(3+ (i%4))+'s" repeatCount="indefinite"/>';
+    svg += '</path>';
+  });
+
+  // core
+  svg += '<circle cx="'+cx+'" cy="'+cy+'" r="34" fill="url(#coreGrad)" filter="url(#glow)">';
+  svg += '<animate attributeName="r" values="34;39;34" dur="3.2s" repeatCount="indefinite"/>';
+  svg += '</circle>';
+  svg += '<text x="'+cx+'" y="'+(cy+7)+'" text-anchor="middle" font-size="22">🧠</text>';
+
+  // nodes
+  NOTES.forEach(function(n){
+    var p = positions[n.id];
+    var color = (AREA[n.area]||AREA.meta).color;
+    var conn = connCount[n.id] || 0;
+    var r = 12 + Math.min(conn, 6) * 1.8;
+    svg += '<g class="node-group" data-id="'+n.id+'">';
+    svg += '<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(r+7)+'" fill="none" stroke="'+color+'" stroke-width="1.2" opacity="0.4" class="node-ring" id="ring-'+n.id+'">';
+    svg += '<animate attributeName="r" values="'+(r+5)+';'+(r+11)+';'+(r+5)+'" dur="2.6s" repeatCount="indefinite"/>';
+    svg += '<animate attributeName="opacity" values="0.5;0.1;0.5" dur="2.6s" repeatCount="indefinite"/>';
+    svg += '</circle>';
+    svg += '<circle class="node-circle" id="node-'+n.id+'" cx="'+p.x+'" cy="'+p.y+'" r="'+r+'" fill="'+color+'" filter="url(#glow)" opacity="0.92"/>';
+    svg += '<text class="node-label" x="'+p.x+'" y="'+(p.y+r+14)+'">'+escapeXml(n.title)+'</text>';
+    svg += '</g>';
+  });
+
+  // synapse pulses (12 dots)
+  for(var s=0; s<12; s++){
+    svg += '<circle class="synapse" id="synapse-'+s+'" r="2.6" fill="#ffffff" opacity="0" filter="url(#glow)"/>';
+  }
+
+  container.innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'+svg+'</svg>';
+
+  // attach click handlers
+  NOTES.forEach(function(n){
+    var el = container.querySelector('#node-'+n.id);
+    if(el){
+      el.addEventListener("click", function(){ openEditor(n.id); });
+    }
+  });
+
+  setupSynapses();
+  renderLegend();
+}
+
+function escapeXml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function flashNode(id){
+  var el = document.getElementById("node-"+id);
+  if(!el) return;
+  var orig = el.getAttribute("opacity");
+  var count = 0;
+  var iv = setInterval(function(){
+    el.setAttribute("opacity", count % 2 === 0 ? "1" : "0.3");
+    count++;
+    if(count > 6){
+      clearInterval(iv);
+      el.setAttribute("opacity", orig || "0.92");
+    }
+  }, 150);
+}
+
+function setupSynapses(){
+  synapses = [];
+  if(edgesData.length === 0) return;
+  for(var i=0; i<12; i++){
+    synapses.push({
+      edgeIdx: Math.floor(Math.random()*edgesData.length),
+      t: Math.random(),
+      speed: 0.15 + Math.random()*0.25
+    });
+  }
+}
+
+function startAnimationLoop(){
+  lastFrameTime = performance.now();
+  function frame(now){
+    var dt = (now - lastFrameTime) / 1000;
+    lastFrameTime = now;
+    if(edgesData.length > 0){
+      synapses.forEach(function(syn){
+        syn.t += syn.speed * dt;
+        if(syn.t > 1){
+          syn.t = 0;
+          syn.edgeIdx = Math.floor(Math.random()*edgesData.length);
+        }
+        var e = edgesData[syn.edgeIdx];
+        if(e){
+          var t = syn.t;
+          var x = (1-t)*(1-t)*e.a.x + 2*(1-t)*t*e.c.x + t*t*e.b.x;
+          var y = (1-t)*(1-t)*e.a.y + 2*(1-t)*t*e.c.y + t*t*e.b.y;
+          var op = Math.sin(t*Math.PI);
+          var idx = synapses.indexOf(syn);
+          var el = document.getElementById("synapse-"+idx);
+          if(el){
+            el.setAttribute("cx", x);
+            el.setAttribute("cy", y);
+            el.setAttribute("opacity", op.toFixed(2));
+          }
+        }
+      });
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function renderLegend(){
+  var areasPresent = {};
+  NOTES.forEach(function(n){ areasPresent[n.area] = true; });
+  var html = '';
+  Object.keys(areasPresent).forEach(function(a){
+    var info = AREA[a] || AREA.meta;
+    html += '<span class="item"><span class="dot" style="background:'+info.color+'"></span>'+info.label+'</span>';
+  });
+  html += '<span class="injected">✓ contexto injetado em todos os comandos do '+CONFIG.name+'</span>';
+  document.getElementById("legend").innerHTML = html;
+}
+
+/* ============== NOTE EDITOR MODAL ============== */
+function populateAreaSelect(){
+  var sel = document.getElementById("fArea");
+  sel.innerHTML = "";
+  Object.keys(AREA).forEach(function(a){
+    var opt = document.createElement("option");
+    opt.value = a;
+    opt.textContent = AREA[a].label;
+    sel.appendChild(opt);
+  });
+}
+
+function openEditor(id){
+  editingId = id;
+  var overlay = document.getElementById("modalOverlay");
+  var isNew = !id;
+  document.getElementById("modalTitle").textContent = isNew ? "NOVA NOTA" : "EDITAR NOTA";
+  document.getElementById("btnDelete").style.display = isNew ? "none" : "block";
+  if(isNew){
+    document.getElementById("fTitle").value = "";
+    document.getElementById("fArea").value = "projetos";
+    document.getElementById("fBody").value = "";
+  } else {
+    var n = NOTES.find(function(x){ return x.id === id; });
+    if(!n) return;
+    document.getElementById("fTitle").value = n.title;
+    document.getElementById("fArea").value = n.area;
+    document.getElementById("fBody").value = n.body;
+  }
+  overlay.style.display = "flex";
+}
+
+document.getElementById("addNoteBtn").addEventListener("click", function(){ openEditor(null); });
+document.getElementById("reloadBtn").addEventListener("click", function(){ renderGraph(); updateBrainCount(); });
+
+document.getElementById("btnCancel").addEventListener("click", function(){
+  document.getElementById("modalOverlay").style.display = "none";
+});
+
+document.getElementById("btnSave").addEventListener("click", function(){
+  var title = document.getElementById("fTitle").value.trim();
+  var area = document.getElementById("fArea").value;
+  var body = document.getElementById("fBody").value.trim();
+  if(!title){ return; }
+  if(editingId){
+    var n = NOTES.find(function(x){ return x.id === editingId; });
+    if(n){ n.title = title; n.area = area; n.body = body; }
+  } else {
+    var id = slugId(title);
+    NOTES.push({ id:id, area:area, title:title, body:body });
+    var hub = NOTES.find(function(x){ return x.area === "metas" && x.id !== id; });
+    if(hub) REL.push([hub.id, id]);
+  }
+  saveBrain();
+  document.getElementById("modalOverlay").style.display = "none";
+  renderGraph();
+  updateBrainCount();
+});
+
+document.getElementById("btnDelete").addEventListener("click", function(){
+  if(editingId){
+    deleteNote(editingId);
+    document.getElementById("modalOverlay").style.display = "none";
+    renderGraph();
+    updateBrainCount();
+  }
+});
+
+/* ================================================================
+   ================  UPGRADE — MÓDULOS NOVOS  ====================
+   Agenda · E-mails · Notícias · Morning Digest
+   Tudo ENVELOPA as funções da Parte 1, nada foi reescrito.
+   ================================================================ */
+
+var ANTENNA = "http://127.0.0.1:4242";
+
+var MODEL_MAP = {
+  economico:   "claude-haiku-4-5",
+  equilibrado: "claude-sonnet-5",
+  maximo:      "claude-opus-4-8"
+};
+var MODEL_LEVEL_BY_ID = { "claude-haiku-4-5":"economico", "claude-sonnet-5":"equilibrado", "claude-opus-4-8":"maximo" };
+
+var DEFAULT_CALENDARS = [
+  { id:"cal1", name:"Pessoal", color: CONFIG.themeColor, ics:"" },
+  { id:"cal2", name:"Trabalho", color:"#8b5cf6", ics:"" }
+];
+var DEFAULT_EMAIL_ACCOUNTS = [
+  { id:"em1", email:"", senhaApp:"", apelido:"Pessoal", cor: CONFIG.themeColor, host:"imap.gmail.com" },
+  { id:"em2", email:"", senhaApp:"", apelido:"Hotmail", cor:"#3aa0ff", host:"outlook.office365.com" },
+  { id:"em3", email:"", senhaApp:"", apelido:"SESI", cor:"#ff5547", host:"outlook.office365.com" }
+];
+var DEFAULT_NEWS_SUBJECTS = ["robótica educacional","inteligência artificial","educação","futebol"];
+var DEFAULT_DIGEST_CITY = "São José do Rio Preto, SP";
+
+var CALENDARS = [];
+var EMAIL_ACCOUNTS = [];
+var NEWS_SUBJECTS = [];
+var DIGEST_CITY = DEFAULT_DIGEST_CITY;
+var ECONOMY_MODE = true;
+
+var agendaEvents = [];       // eventos mesclados, ordenados
+var emailsAll = [];          // e-mails de todas as contas
+var emailTriageCache = {};   // por messageId
+var newsCache = {};          // por assunto: {items, ts}
+var weatherLoc = null;       // {lat, lon}
+
+/* ---------- Persistência dos módulos novos ---------- */
+function loadModuleSettings(){
+  try{
+    var c = localStorage.getItem("jarvis_calendars");
+    CALENDARS = c ? JSON.parse(c) : DEFAULT_CALENDARS.slice();
+  }catch(e){ CALENDARS = DEFAULT_CALENDARS.slice(); }
+
+  try{
+    var e = localStorage.getItem("jarvis_emails");
+    EMAIL_ACCOUNTS = e ? JSON.parse(e) : DEFAULT_EMAIL_ACCOUNTS.slice();
+  }catch(e){ EMAIL_ACCOUNTS = DEFAULT_EMAIL_ACCOUNTS.slice(); }
+
+  try{
+    var t = localStorage.getItem("jarvis_email_triage");
+    emailTriageCache = t ? JSON.parse(t) : {};
+  }catch(e){ emailTriageCache = {}; }
+
+  try{
+    var n = localStorage.getItem("jarvis_news_subjects");
+    NEWS_SUBJECTS = n ? JSON.parse(n) : DEFAULT_NEWS_SUBJECTS.slice();
+  }catch(e){ NEWS_SUBJECTS = DEFAULT_NEWS_SUBJECTS.slice(); }
+
+  try{
+    var city = localStorage.getItem("jarvis_digest_city");
+    DIGEST_CITY = city || DEFAULT_DIGEST_CITY;
+  }catch(e){ DIGEST_CITY = DEFAULT_DIGEST_CITY; }
+
+  try{
+    var w = localStorage.getItem("jarvis_weather_loc");
+    weatherLoc = w ? JSON.parse(w) : null;
+  }catch(e){ weatherLoc = null; }
+
+  try{
+    var m = localStorage.getItem("jarvis_model");
+    if(m){
+      var parsed = JSON.parse(m);
+      if(MODEL_MAP[parsed.level]){ CONFIG.model = MODEL_MAP[parsed.level]; }
+    }
+  }catch(e){}
+
+  try{
+    var econ = localStorage.getItem("jarvis_economy");
+    ECONOMY_MODE = econ === null ? true : econ === "true";
+  }catch(e){ ECONOMY_MODE = true; }
+}
+function saveCalendars(){ try{ localStorage.setItem("jarvis_calendars", JSON.stringify(CALENDARS)); }catch(e){} }
+function saveEmailAccounts(){ try{ localStorage.setItem("jarvis_emails", JSON.stringify(EMAIL_ACCOUNTS)); }catch(e){} }
+function saveEmailTriage(){ try{ localStorage.setItem("jarvis_email_triage", JSON.stringify(emailTriageCache)); }catch(e){} }
+function saveNewsSubjects(){ try{ localStorage.setItem("jarvis_news_subjects", JSON.stringify(NEWS_SUBJECTS)); }catch(e){} }
+function saveDigestCity(){ try{ localStorage.setItem("jarvis_digest_city", DIGEST_CITY); }catch(e){} }
+function saveWeatherLoc(){ try{ localStorage.setItem("jarvis_weather_loc", JSON.stringify(weatherLoc)); }catch(e){} }
+function saveModelSelection(level){ try{ localStorage.setItem("jarvis_model", JSON.stringify({level:level})); }catch(e){} }
+function saveEconomy(v){ try{ localStorage.setItem("jarvis_economy", String(v)); }catch(e){} }
+
+/* ---------- Utilitários ---------- */
+function relativeTime(date){
+  var diff = (Date.now() - date.getTime()) / 1000;
+  if(diff < 60) return "agora mesmo";
+  if(diff < 3600) return "há " + Math.floor(diff/60) + " min";
+  if(diff < 86400) return "há " + Math.floor(diff/3600) + " h";
+  return "há " + Math.floor(diff/86400) + " d";
+}
+function pad2(n){ return n < 10 ? "0"+n : ""+n; }
+function fmtHHMM(d){ return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+var WEEKDAYS = ["DOMINGO","SEGUNDA","TERÇA","QUARTA","QUINTA","SEXTA","SÁBADO"];
+
+/* ---------- Antena: chamadas ---------- */
+function antennaProxy(url){
+  return fetch(ANTENNA + "/proxy?url=" + encodeURIComponent(url)).then(function(r){
+    if(!r.ok) throw new Error("proxy-error");
+    return r.text();
+  });
+}
+function antennaEmails(acc, quantidade){
+  return fetch(ANTENNA + "/emails", {
+    method:"POST",
+    headers:{ "content-type":"application/json" },
+    body: JSON.stringify({ host: acc.host, usuario: acc.email, senhaApp: acc.senhaApp, quantidade: quantidade || 20 })
+  }).then(function(r){
+    return r.json().then(function(data){
+      if(!r.ok) throw new Error(data && data.erro ? data.erro : "erro-imap");
+      return data;
+    });
+  });
+}
+function showOffline(container, extra){
+  container.innerHTML = '<div class="offlineWarn">📡 ANTENA OFFLINE — rode: <b>node server.js</b> na pasta do Garcia' + (extra?('<br>'+extra):'') + '</div>';
+}
+
+/* ================================================================
+   MÓDULO AGENDA
+   ================================================================ */
+function unfoldICS(text){
+  return text.replace(/\r\n/g,"\n").replace(/\n[ \t]/g, "");
+}
+
+function parseICSDate(value, params){
+  params = params || "";
+  value = value.trim();
+  if(params.indexOf("VALUE=DATE") >= 0 && !/T/.test(value)){
+    var y=+value.slice(0,4), mo=+value.slice(4,6)-1, da=+value.slice(6,8);
+    return { date: new Date(y,mo,da,0,0,0), allDay:true };
+  }
+  if(/Z$/.test(value)){
+    var y2=+value.slice(0,4), mo2=+value.slice(4,6)-1, da2=+value.slice(6,8);
+    var h2=+value.slice(9,11)||0, mi2=+value.slice(11,13)||0, s2=+value.slice(13,15)||0;
+    return { date: new Date(Date.UTC(y2,mo2,da2,h2,mi2,s2)), allDay:false };
+  }
+  // TZID ou local — tratado como horário local do navegador (aproximação)
+  var y3=+value.slice(0,4), mo3=+value.slice(4,6)-1, da3=+value.slice(6,8);
+  var h3=+value.slice(9,11)||0, mi3=+value.slice(11,13)||0, s3=+value.slice(13,15)||0;
+  return { date: new Date(y3,mo3,da3,h3,mi3,s3), allDay:false };
+}
+
+function parseICS(text){
+  var lines = unfoldICS(text).split("\n");
+  var events = [];
+  var cur = null;
+  lines.forEach(function(line){
+    line = line.replace(/\r$/,"");
+    if(!line) return;
+    if(line === "BEGIN:VEVENT"){ cur = { exdate:[] }; return; }
+    if(line === "END:VEVENT"){ if(cur) events.push(cur); cur = null; return; }
+    if(!cur) return;
+    var idx = line.indexOf(":");
+    if(idx < 0) return;
+    var left = line.slice(0,idx);
+    var value = line.slice(idx+1);
+    var parts = left.split(";");
+    var key = parts[0];
+    var params = parts.slice(1).join(";");
+    switch(key){
+      case "SUMMARY": cur.summary = value.replace(/\\,/g,",").replace(/\\n/gi," "); break;
+      case "LOCATION": cur.location = value.replace(/\\,/g,","); break;
+      case "UID": cur.uid = value; break;
+      case "DTSTART": cur.dtstart = parseICSDate(value, params); break;
+      case "DTEND": cur.dtend = parseICSDate(value, params); break;
+      case "RRULE": cur.rrule = value; break;
+      case "EXDATE": value.split(",").forEach(function(v){ cur.exdate.push(parseICSDate(v, params).date.getTime()); }); break;
+    }
+  });
+  return events;
+}
+
+function parseRRule(str){
+  var out = {};
+  str.split(";").forEach(function(p){
+    var kv = p.split("=");
+    out[kv[0]] = kv[1];
+  });
+  return out;
+}
+
+function expandEvent(ev, rangeStart, rangeEnd){
+  var occurrences = [];
+  if(!ev.dtstart) return occurrences;
+  var duration = ev.dtend ? (ev.dtend.date.getTime() - ev.dtstart.date.getTime()) : 3600000;
+  if(!ev.rrule){
+    if(ev.dtstart.date <= rangeEnd && (ev.dtend ? ev.dtend.date : ev.dtstart.date) >= rangeStart){
+      occurrences.push({ start: ev.dtstart.date, end: new Date(ev.dtstart.date.getTime()+duration), allDay: ev.dtstart.allDay });
+    }
+    return occurrences;
+  }
+  var r = parseRRule(ev.rrule);
+  var freq = r.FREQ;
+  var interval = parseInt(r.INTERVAL || "1", 10);
+  var count = r.COUNT ? parseInt(r.COUNT,10) : null;
+  var until = r.UNTIL ? parseICSDate(r.UNTIL, "").date : null;
+  var cursor = new Date(ev.dtstart.date.getTime());
+  var n = 0;
+  var MAX_ITER = 400;
+  var iter = 0;
+  while(iter < MAX_ITER){
+    iter++;
+    if(count !== null && n >= count) break;
+    if(until && cursor > until) break;
+    if(cursor > rangeEnd) break;
+    if(ev.exdate.indexOf(cursor.getTime()) < 0){
+      var occEnd = new Date(cursor.getTime() + duration);
+      if(occEnd >= rangeStart && cursor <= rangeEnd){
+        occurrences.push({ start: new Date(cursor.getTime()), end: occEnd, allDay: ev.dtstart.allDay });
+      }
+    }
+    n++;
+    if(freq === "DAILY") cursor.setDate(cursor.getDate() + interval);
+    else if(freq === "WEEKLY") cursor.setDate(cursor.getDate() + 7*interval);
+    else if(freq === "MONTHLY") cursor.setMonth(cursor.getMonth() + interval);
+    else if(freq === "YEARLY") cursor.setFullYear(cursor.getFullYear() + interval);
+    else break;
+  }
+  return occurrences;
+}
+
+function fetchCalendar(cal){
+  if(!cal.ics){ return Promise.resolve({ cal:cal, events:[], error:null }); }
+  return antennaProxy(cal.ics).then(function(text){
+    var raw = parseICS(text);
+    var rangeStart = new Date(); rangeStart.setHours(0,0,0,0);
+    var rangeEnd = new Date(rangeStart.getTime() + 8*86400000);
+    var events = [];
+    raw.forEach(function(ev){
+      expandEvent(ev, rangeStart, rangeEnd).forEach(function(occ){
+        events.push({ title: ev.summary || "(sem título)", location: ev.location||"", start: occ.start, end: occ.end, allDay: occ.allDay, calName: cal.name, calColor: cal.color });
+      });
+    });
+    return { cal:cal, events:events, error:null };
+  }).catch(function(err){
+    return { cal:cal, events:[], error: "não consegui carregar essa agenda" };
+  });
+}
+
+function loadAllCalendars(){
+  var container = document.getElementById("agendaContent");
+  var configured = CALENDARS.filter(function(c){ return c.ics; });
+  if(configured.length === 0){
+    container.innerHTML = '<div class="offlineWarn">Nenhuma agenda configurada ainda. Clique em ⚙ e cole o link secreto iCal.</div>';
+    agendaEvents = [];
+    return Promise.resolve();
+  }
+  return Promise.all(CALENDARS.map(fetchCalendar)).then(function(results){
+    var all = [];
+    var errors = [];
+    results.forEach(function(r){
+      if(r.error) errors.push(r.cal.name + ": " + r.error);
+      all = all.concat(r.events);
+    });
+    all.sort(function(a,b){ return a.start - b.start; });
+    agendaEvents = all;
+    renderAgenda(errors);
+  }).catch(function(){
+    showOffline(container);
+  });
+}
+
+function renderAgenda(errors){
+  var container = document.getElementById("agendaContent");
+  var html = "";
+  if(errors && errors.length){
+    html += '<div class="offlineWarn">' + errors.map(escapeHtml).join("<br>") + '</div>';
+  }
+  var now = new Date();
+  var today = new Date(); today.setHours(0,0,0,0);
+  var todayEvents = agendaEvents.filter(function(e){ return sameDay(e.start, today); });
+  var futureEvents = agendaEvents.filter(function(e){ return !sameDay(e.start, today) && e.start > now; });
+  var next = agendaEvents.filter(function(e){ return e.end >= now; })[0];
+
+  if(next){
+    var mins = Math.max(0, Math.round((next.start - now)/60000));
+    var hh = Math.floor(mins/60), mm = mins%60;
+    var countdownText = mins <= 0 ? "acontecendo agora" : "em " + (hh>0?hh+"h ":"") + mm + "min";
+    html += '<div class="agendaNext"><div class="time">PRÓXIMO · ' + (next.allDay?"DIA TODO":fmtHHMM(next.start)) + '</div>' +
+      '<div class="info"><div class="t">'+escapeHtml(next.title)+'</div>' +
+      (next.location?'<div class="loc">📍 '+escapeHtml(next.location)+'</div>':'') +
+      '<div class="agendaCountdown">'+countdownText+'</div></div></div>';
+  }
+
+  html += '<div class="agendaDayLabel">HOJE</div>';
+  if(todayEvents.length === 0){
+    html += '<div style="color:var(--dim);font-size:.78rem;padding:6px 4px;">Nada agendado para hoje. Aproveita, Boss.</div>';
+  } else {
+    todayEvents.forEach(function(e){ html += renderAgendaItem(e); });
+  }
+
+  var byDay = {};
+  futureEvents.forEach(function(e){
+    var key = e.start.toDateString();
+    if(!byDay[key]) byDay[key] = [];
+    byDay[key].push(e);
+  });
+  var tomorrow = new Date(today.getTime()+86400000);
+  Object.keys(byDay).forEach(function(key){
+    var evs = byDay[key];
+    var d = evs[0].start;
+    var label = sameDay(d, tomorrow) ? "AMANHÃ" : (WEEKDAYS[d.getDay()] + " · " + pad2(d.getDate()) + "/" + pad2(d.getMonth()+1));
+    html += '<div class="agendaDayLabel">' + label + '</div>';
+    evs.forEach(function(e){ html += renderAgendaItem(e); });
+  });
+
+  container.innerHTML = html;
+}
+
+function renderAgendaItem(e){
+  return '<div class="agendaItem"><span class="dot" style="background:'+e.calColor+'"></span>' +
+    '<span class="time">'+(e.allDay?"DIA TODO":fmtHHMM(e.start))+'</span>' +
+    '<div class="info"><div class="t">'+escapeHtml(e.title)+'</div>' +
+    (e.location?'<div class="loc">📍 '+escapeHtml(e.location)+'</div>':'') + '</div></div>';
+}
+
+function compactTodayAgenda(){
+  var today = new Date(); today.setHours(0,0,0,0);
+  var todays = agendaEvents.filter(function(e){ return sameDay(e.start, today); });
+  if(todays.length === 0) return "nenhum compromisso hoje";
+  return todays.map(function(e){ return (e.allDay?"DIA TODO":fmtHHMM(e.start)) + " " + e.title; }).join(" · ");
+}
+
+/* ================================================================
+   MÓDULO E-MAILS
+   ================================================================ */
+function heuristicTriage(email){
+  var text = (email.remetente + " " + email.assunto + " " + email.trecho).toLowerCase();
+  var ruidoWords = ["noreply","newsletter","unsubscribe","promo","promoção","descadastr","cupom"];
+  var acaoWords = ["por favor","favor confirmar","prazo","até o dia","fatura","vencimento","reunião","urgente","aguardo","preciso","confirme"];
+  if(ruidoWords.some(function(w){ return text.indexOf(w) >= 0; })) return { balde:"ruido", resumo: email.assunto };
+  if(acaoWords.some(function(w){ return text.indexOf(w) >= 0; })) return { balde:"acao", resumo: email.assunto };
+  return { balde:"info", resumo: email.assunto };
+}
+
+function triageEmailsBatch(newEmails){
+  var key = localStorage.getItem("anthropic_key");
+  if(!key || newEmails.length === 0){
+    newEmails.forEach(function(e){
+      var h = heuristicTriage(e);
+      emailTriageCache[e.id] = { balde:h.balde, resumo:h.resumo, local:true };
+    });
+    saveEmailTriage();
+    return Promise.resolve();
+  }
+  var list = newEmails.map(function(e,i){
+    return (i+1)+". id:"+e.id+" | de: "+e.remetente+" | assunto: "+e.assunto+" | trecho: "+e.trecho.slice(0,200);
+  }).join("\n");
+  var sys = "Você é um classificador de e-mails. Responda SOMENTE com um array JSON válido, sem markdown, sem texto extra, " +
+    "no formato [{\"id\":\"...\",\"balde\":\"acao\"|\"info\"|\"ruido\",\"resumo\":\"uma frase curta em português\"}]. " +
+    "Critérios: acao = pede resposta, tarefa, decisão ou tem prazo; info = vale saber mas não exige nada; ruido = promoção, newsletter, notificação automática.";
+  return fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{ "x-api-key":key, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true", "content-type":"application/json" },
+    body: JSON.stringify({ model: CONFIG.model, max_tokens: 900, system: sys, messages:[{role:"user", content:list}] })
+  }).then(function(r){ return r.json(); }).then(function(data){
+    var text = (data && data.content && data.content[0] && data.content[0].text) || "[]";
+    var jsonMatch = text.match(/\[[\s\S]*\]/);
+    var arr = [];
+    try{ arr = JSON.parse(jsonMatch ? jsonMatch[0] : text); }catch(e){ arr = []; }
+    var seen = {};
+    arr.forEach(function(item){
+      if(item && item.id){ emailTriageCache[item.id] = { balde:item.balde||"info", resumo:item.resumo||"", local:false }; seen[item.id]=true; }
+    });
+    newEmails.forEach(function(e){
+      if(!seen[e.id]){ var h = heuristicTriage(e); emailTriageCache[e.id] = { balde:h.balde, resumo:h.resumo, local:true }; }
+    });
+    saveEmailTriage();
+  }).catch(function(){
+    newEmails.forEach(function(e){ var h = heuristicTriage(e); emailTriageCache[e.id] = { balde:h.balde, resumo:h.resumo, local:true }; });
+    saveEmailTriage();
+  });
+}
+
+function loadAllEmails(){
+  var container = document.getElementById("emailsContent");
+  var configured = EMAIL_ACCOUNTS.filter(function(a){ return a.email && a.senhaApp; });
+  if(configured.length === 0){
+    container.innerHTML = '<div class="offlineWarn">Nenhuma conta de e-mail configurada ainda. Clique em ⚙ e cole a senha de app de cada conta.</div>';
+    return Promise.resolve();
+  }
+  var errors = [];
+  return Promise.all(configured.map(function(acc){
+    return antennaEmails(acc, 20).then(function(list){
+      return list.map(function(m){ return Object.assign({}, m, { conta: acc.apelido, cor: acc.cor }); });
+    }).catch(function(err){
+      errors.push(acc.apelido + ": " + (err.message || "falha ao conectar"));
+      return [];
+    });
+  })).then(function(lists){
+    var merged = [].concat.apply([], lists);
+    emailsAll = merged;
+    var newOnes = merged.filter(function(e){ return !emailTriageCache[e.id]; });
+    return triageEmailsBatch(newOnes).then(function(){ renderEmails(errors); });
+  }).catch(function(){
+    showOffline(container);
+  });
+}
+
+function renderEmails(errors){
+  var container = document.getElementById("emailsContent");
+  var buckets = { acao:[], info:[], ruido:[] };
+  emailsAll.forEach(function(e){
+    var t = emailTriageCache[e.id] || heuristicTriage(e);
+    e._triage = t;
+    (buckets[t.balde] || buckets.info).push(e);
+  });
+  buckets.acao.sort(function(a,b){ return new Date(b.data)-new Date(a.data); });
+
+  var html = "";
+  if(errors && errors.length){ html += '<div class="offlineWarn">' + errors.map(escapeHtml).join("<br>") + '</div>'; }
+
+  html += '<div class="emailBucket"><div class="emailBucketTitle acao">⚡ AÇÃO ('+buckets.acao.length+')</div>';
+  html += buckets.acao.length ? buckets.acao.map(renderEmailItem).join("") : '<div style="color:var(--dim);font-size:.75rem;">Nenhum e-mail pedindo ação. Respira, Boss.</div>';
+  html += '</div>';
+
+  html += '<div class="emailBucket"><div class="emailBucketTitle info">INFO ('+buckets.info.length+')</div>';
+  html += buckets.info.map(renderEmailItem).join("");
+  html += '</div>';
+
+  html += '<div class="emailBucket"><details><summary class="emailBucketTitle ruido">RUÍDO ('+buckets.ruido.length+')</summary>';
+  html += buckets.ruido.map(renderEmailItem).join("");
+  html += '</details></div>';
+
+  container.innerHTML = html;
+  container.querySelectorAll(".emailItem").forEach(function(el){
+    el.addEventListener("click", function(){
+      var snip = el.nextElementSibling;
+      if(snip && snip.classList.contains("emailSnippet")){
+        snip.style.display = snip.style.display === "block" ? "none" : "block";
+      }
+    });
+  });
+  updateActionBadge(buckets.acao.length);
+}
+
+function renderEmailItem(e){
+  var t = e._triage || heuristicTriage(e);
+  var when = e.data ? relativeTime(new Date(e.data)) : "";
+  return '<div class="emailItem"><span class="dot" style="background:'+e.cor+'"></span>' +
+    '<div style="flex:1;min-width:0;"><span class="from">'+escapeHtml(e.remetente)+'</span> ' +
+    '<span class="when">'+when+'</span><div class="summary">'+escapeHtml(t.resumo || e.assunto)+(t.local?' · <i>triagem local</i>':'')+'</div></div></div>' +
+    '<div class="emailSnippet">'+escapeHtml(e.trecho||"")+'</div>';
+}
+
+function updateActionBadge(n){
+  var badge = document.getElementById("actionBadge");
+  if(n > 0){ badge.style.display = "flex"; badge.textContent = n + " AÇÃO"; }
+  else { badge.style.display = "none"; }
+}
+function countActionEmails(){
+  return emailsAll.filter(function(e){ var t = emailTriageCache[e.id]; return t && t.balde === "acao"; }).length;
+}
+
+/* ================================================================
+   MÓDULO NOTÍCIAS
+   ================================================================ */
+function stripNewsSourceSuffix(title){
+  return title.replace(/\s-\s[^-]+$/, "").trim();
+}
+
+function fetchNewsSubject(subject, force){
+  var cached = newsCache[subject];
+  var now = Date.now();
+  if(!force && cached && (now - cached.ts) < 30*60*1000){
+    return Promise.resolve(cached.items);
+  }
+  var url = "https://news.google.com/rss/search?q=" + encodeURIComponent(subject) + "&hl=pt-BR&gl=BR&ceid=BR:pt-419";
+  return antennaProxy(url).then(function(xmlText){
+    var doc = new DOMParser().parseFromString(xmlText, "text/xml");
+    var items = Array.prototype.slice.call(doc.querySelectorAll("item")).slice(0,5).map(function(it){
+      var titleRaw = (it.querySelector("title")||{}).textContent || "";
+      return {
+        title: stripNewsSourceSuffix(titleRaw),
+        link: (it.querySelector("link")||{}).textContent || "#",
+        source: (it.querySelector("source")||{}).textContent || "",
+        pubDate: (it.querySelector("pubDate")||{}).textContent || ""
+      };
+    });
+    newsCache[subject] = { items:items, ts:now };
+    return items;
+  });
+}
+
+function loadAllNews(force){
+  var container = document.getElementById("noticiasContent");
+  if(NEWS_SUBJECTS.length === 0){
+    container.innerHTML = '<div class="offlineWarn">Nenhum assunto configurado. Clique em ⚙ pra adicionar.</div>';
+    return Promise.resolve();
+  }
+  return Promise.all(NEWS_SUBJECTS.map(function(s){ return fetchNewsSubject(s, force).catch(function(){ return null; }); }))
+  .then(function(results){
+    var html = "";
+    NEWS_SUBJECTS.forEach(function(subject, i){
+      html += '<div class="newsSubject">'+escapeHtml(subject.toUpperCase())+'</div>';
+      var items = results[i];
+      if(!items){ html += '<div class="offlineWarn">não consegui buscar essas notícias agora</div>'; return; }
+      items.forEach(function(it){
+        html += '<a class="newsItem" href="'+it.link+'" target="_blank" rel="noopener">'+escapeHtml(it.title)+
+          '<span class="src">'+escapeHtml(it.source)+'</span></a>';
+      });
+    });
+    container.innerHTML = html;
+  }).catch(function(){
+    showOffline(container);
+  });
+}
+
+/* ================================================================
+   MÓDULO MORNING DIGEST
+   ================================================================ */
+function geocodeCity(city){
+  if(weatherLoc && weatherLoc.city === city) return Promise.resolve(weatherLoc);
+  return fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=pt")
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(data && data.results && data.results[0]){
+        weatherLoc = { city:city, lat:data.results[0].latitude, lon:data.results[0].longitude };
+        saveWeatherLoc();
+        return weatherLoc;
+      }
+      return null;
+    }).catch(function(){ return null; });
+}
+
+function fetchWeather(){
+  return geocodeCity(DIGEST_CITY).then(function(loc){
+    if(!loc) return null;
+    return fetch("https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+"&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto")
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if(data && data.daily){
+          return { max: Math.round(data.daily.temperature_2m_max[0]), min: Math.round(data.daily.temperature_2m_min[0]), chuva: data.daily.precipitation_probability_max[0] };
+        }
+        return null;
+      }).catch(function(){ return null; });
+  });
+}
+
+function buildDigestData(){
+  var now = new Date();
+  var weekday = WEEKDAYS[now.getDay()];
+  var dateStr = pad2(now.getDate())+"/"+pad2(now.getMonth()+1);
+  var today = new Date(); today.setHours(0,0,0,0);
+  var todays = agendaEvents.filter(function(e){ return sameDay(e.start, today); }).slice(0,15);
+  var agendaLines = todays.map(function(e){ return (e.allDay?"DIA TODO":fmtHHMM(e.start)) + " · " + e.title; });
+  var acaoEmails = emailsAll.filter(function(e){ var t = emailTriageCache[e.id]; return t && t.balde==="acao"; });
+  var newEmailsCount = emailsAll.length;
+  var headlines = [];
+  NEWS_SUBJECTS.forEach(function(s){
+    var c = newsCache[s];
+    if(c) headlines.push(s + ": " + c.items.slice(0,3).map(function(i){return i.title;}).join(" | "));
+  });
+  var metas = NOTES.filter(function(n){ return n.area === "metas"; }).slice(0,2).map(function(n){ return n.body; });
+  return { weekday:weekday, dateStr:dateStr, agendaLines:agendaLines, acaoEmails:acaoEmails, newEmailsCount:newEmailsCount, headlines:headlines, metas:metas };
+}
+
+function fallbackDigestText(data, weather){
+  var t = "Bom dia, " + CONFIG.address + ". Hoje é " + data.weekday + ", " + data.dateStr + ". ";
+  if(weather) t += "O tempo vai ficar entre " + weather.min + " e " + weather.max + " graus, com " + weather.chuva + "% de chance de chuva. ";
+  t += data.agendaLines.length ? ("Na sua agenda: " + data.agendaLines.join("; ") + ". ") : "Sua agenda de hoje está livre. ";
+  t += data.newEmailsCount ? (data.newEmailsCount + " e-mails na caixa, " + data.acaoEmails.length + " pedindo ação. ") : "Sem e-mails novos. ";
+  if(data.headlines.length) t += "Nas notícias: " + data.headlines.join(". ") + ". ";
+  if(data.metas.length) t += "Foco do dia: " + data.metas[0];
+  return t;
+}
+
+function runDigest(speakAloud){
+  var digestContainer = document.getElementById("digestText");
+  digestContainer.textContent = "Montando seu briefing...";
+  fetchWeather().then(function(weather){
+    var data = buildDigestData();
+    var key = localStorage.getItem("anthropic_key");
+    if(!key){
+      var text = fallbackDigestText(data, weather);
+      digestContainer.textContent = text;
+      if(speakAloud) speak(text);
+      localStorage.setItem("jarvis_last_digest", new Date().toDateString());
+      return;
+    }
+    var packet = "Data: " + data.weekday + " " + data.dateStr + "\n" +
+      (weather ? ("Clima: min "+weather.min+" max "+weather.max+" graus, "+weather.chuva+"% chance de chuva\n") : "") +
+      "Agenda de hoje: " + (data.agendaLines.join(" | ") || "livre") + "\n" +
+      "E-mails: " + data.newEmailsCount + " no total, " + data.acaoEmails.length + " pedindo ação (" +
+        data.acaoEmails.map(function(e){ return (emailTriageCache[e.id]||{}).resumo || e.assunto; }).join("; ") + ")\n" +
+      "Manchetes: " + data.headlines.join(" | ") + "\n" +
+      "Metas do Boss: " + data.metas.join(" | ");
+    var sys = "Você é " + CONFIG.name + ", assistente sarcástico e leal, se dirigindo ao usuário como \"" + CONFIG.address + "\". " +
+      "Monte um briefing matinal corrido, natural e falável, em português do Brasil, curto (~30 segundos falado, 4 a 6 frases), " +
+      "sem emojis nem markdown, terminando com uma frase de foco do dia conectada às metas dele.";
+    fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{ "x-api-key":key, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true", "content-type":"application/json" },
+      body: JSON.stringify({ model: CONFIG.model, max_tokens: 500, system: sys, messages:[{role:"user", content:packet}] })
+    }).then(function(r){ return r.json(); }).then(function(data2){
+      var text = (data2 && data2.content && data2.content[0] && data2.content[0].text) || fallbackDigestText(data, weather);
+      digestContainer.textContent = text;
+      if(speakAloud) speak(text);
+      localStorage.setItem("jarvis_last_digest", new Date().toDateString());
+    }).catch(function(){
+      var text = fallbackDigestText(data, weather);
+      digestContainer.textContent = text;
+      if(speakAloud) speak(text);
+      localStorage.setItem("jarvis_last_digest", new Date().toDateString());
+    });
+  });
+}
+
+function maybeAutoDigest(){
+  var last = localStorage.getItem("jarvis_last_digest");
+  var today = new Date().toDateString();
+  if(last !== today){
+    setTimeout(function(){ runDigest(true); }, 1500);
+  }
+}
+
+document.getElementById("digestBtn").addEventListener("click", function(){ runDigest(true); });
+
+/* ================================================================
+   COMANDOS DE VOZ LOCAIS (sem gastar API)
+   ================================================================ */
+function switchTab(tabName){
+  document.querySelectorAll(".tabBtn").forEach(function(b){ b.classList.toggle("active", b.dataset.tab === tabName); });
+  document.querySelectorAll(".tabPanel").forEach(function(p){ p.classList.toggle("active", p.dataset.panel === tabName); });
+}
+document.querySelectorAll(".tabBtn").forEach(function(btn){
+  btn.addEventListener("click", function(){ switchTab(btn.dataset.tab); });
+});
+
+function speakAndShow(text){
+  displayHim(text);
+  speak(text);
+}
+
+function tryLocalCommand(rawText){
+  var n = normalize(rawText);
+
+  if(n.indexOf("minha agenda") >= 0 || n.indexOf("o que eu tenho hoje") >= 0){
+    switchTab("agenda");
+    speakAndShow(compactTodayAgenda() === "nenhum compromisso hoje" ? "Sua agenda de hoje está livre, Boss." : "Hoje você tem: " + compactTodayAgenda());
+    return true;
+  }
+  if(n.indexOf("proximo compromisso") >= 0 || n.indexOf("proxima reuniao") >= 0){
+    var now = new Date();
+    var next = agendaEvents.filter(function(e){ return e.end >= now; })[0];
+    if(!next){ speakAndShow("Você não tem nada agendado pela frente, Boss."); }
+    else{
+      var mins = Math.max(0, Math.round((next.start-now)/60000));
+      speakAndShow("Seu próximo compromisso é " + next.title + ", em " + mins + " minutos.");
+    }
+    switchTab("agenda");
+    return true;
+  }
+  if(n.indexOf("agenda da semana") >= 0){
+    switchTab("agenda");
+    var byDayCount = {};
+    agendaEvents.forEach(function(e){ var k=e.start.toDateString(); byDayCount[k]=(byDayCount[k]||0)+1; });
+    var total = agendaEvents.length;
+    speakAndShow(total === 0 ? "Sua semana está tranquila, sem compromissos." : "Você tem " + total + " compromissos nos próximos dias.");
+    return true;
+  }
+  if(n.indexOf("meus emails") >= 0 || n.indexOf("meus e-mails") >= 0){
+    switchTab("emails");
+    var acaoN = countActionEmails();
+    var infoN = emailsAll.filter(function(e){ var t=emailTriageCache[e.id]; return t && t.balde==="info"; }).length;
+    var ruidoN = emailsAll.filter(function(e){ var t=emailTriageCache[e.id]; return t && t.balde==="ruido"; }).length;
+    var resumos = emailsAll.filter(function(e){ var t=emailTriageCache[e.id]; return t && t.balde==="acao"; })
+      .map(function(e){ return (emailTriageCache[e.id]||{}).resumo || e.assunto; }).join(". ");
+    speakAndShow("Você tem " + acaoN + " e-mails de ação, " + infoN + " informativos e " + ruidoN + " de ruído." + (resumos ? (" " + resumos) : ""));
+    return true;
+  }
+  if(n.indexOf("tem email importante") >= 0 || n.indexOf("tem e-mail importante") >= 0){
+    switchTab("emails");
+    var acaoList = emailsAll.filter(function(e){ var t=emailTriageCache[e.id]; return t && t.balde==="acao"; });
+    if(acaoList.length === 0) speakAndShow("Nenhum e-mail importante pendente. Pode respirar, Boss.");
+    else speakAndShow("Sim: " + acaoList.map(function(e){ return (emailTriageCache[e.id]||{}).resumo || e.assunto; }).join(". "));
+    return true;
+  }
+  if(n.indexOf("atualizar emails") >= 0 || n.indexOf("atualizar e-mails") >= 0){
+    speakAndShow("Atualizando seus e-mails.");
+    loadAllEmails();
+    switchTab("emails");
+    return true;
+  }
+  if(n.indexOf("atualizar noticias") >= 0){
+    speakAndShow("Atualizando as notícias.");
+    loadAllNews(true);
+    switchTab("noticias");
+    return true;
+  }
+  var newsMatch = n.match(/noticias de (.+)/);
+  if(newsMatch){
+    var subj = newsMatch[1].trim();
+    switchTab("noticias");
+    fetchNewsSubject(subj, false).then(function(items){
+      if(!items || items.length===0){ speakAndShow("Não achei notícias sobre " + subj + " agora."); return; }
+      speakAndShow("Sobre " + subj + ": " + items.slice(0,3).map(function(i){return i.title;}).join(". "));
+    }).catch(function(){ speakAndShow("Não consegui buscar notícias agora. A antena pode estar offline."); });
+    return true;
+  }
+  if(n.indexOf("noticias") >= 0){
+    switchTab("noticias");
+    var all = [];
+    NEWS_SUBJECTS.forEach(function(s){ var c = newsCache[s]; if(c) all = all.concat(c.items.slice(0,2).map(function(i){return i.title;})); });
+    speakAndShow(all.length ? ("Manchetes de hoje: " + all.join(". ")) : "Ainda não tenho notícias carregadas, um momento.");
+    return true;
+  }
+  if(n.indexOf("bom dia") >= 0){
+    switchTab("digest");
+    runDigest(true);
+    return true;
+  }
+  return false;
+}
+
+var _originalProcessCommand = processCommand;
+processCommand = function(text){
+  if(tryLocalCommand(text)){ return; }
+  _originalProcessCommand(text);
+};
+
+var _originalBuildSystemPrompt = buildSystemPrompt;
+buildSystemPrompt = function(){
+  var base = _originalBuildSystemPrompt();
+  var extra = "\n\nMÓDULOS DISPONÍVEIS: agenda (várias contas Google), e-mails (triados em ação/info/ruído), " +
+    "radar de notícias e morning digest. Se perguntarem 'o que você sabe fazer', cite esses módulos e comandos como " +
+    "'minha agenda', 'próximo compromisso', 'meus e-mails', 'notícias de X' e 'bom dia'.\n" +
+    "Agenda de hoje: " + compactTodayAgenda() + "\n" +
+    "E-mails pedindo ação: " + countActionEmails();
+  return base + extra;
+};
+
+/* ================================================================
+   PAINEL DE CONFIGURAÇÕES (⚙)
+   ================================================================ */
+function renderCalendarRows(){
+  var box = document.getElementById("calendarRows");
+  box.innerHTML = "";
+  CALENDARS.forEach(function(cal, i){
+    var row = document.createElement("div");
+    row.className = "cfgRow";
+    row.innerHTML =
+      '<input type="text" data-f="name" placeholder="Nome" value="'+escapeHtml(cal.name)+'">' +
+      '<input type="color" data-f="color" value="'+cal.color+'">' +
+      '<input type="text" data-f="ics" placeholder="link secreto iCal (.ics)" value="'+escapeHtml(cal.ics)+'" style="flex-basis:100%;margin-top:4px;">' +
+      '<button class="rm">✕</button>';
+    row.querySelector('[data-f="name"]').addEventListener("input", function(){ cal.name = this.value; });
+    row.querySelector('[data-f="color"]').addEventListener("input", function(){ cal.color = this.value; });
+    row.querySelector('[data-f="ics"]').addEventListener("input", function(){ cal.ics = this.value.trim(); });
+    row.querySelector(".rm").addEventListener("click", function(){ CALENDARS.splice(i,1); renderCalendarRows(); });
+    box.appendChild(row);
+  });
+}
+document.getElementById("addCalendarBtn").addEventListener("click", function(){
+  CALENDARS.push({ id:"cal"+Date.now(), name:"Nova agenda", color: CONFIG.themeColor, ics:"" });
+  renderCalendarRows();
+});
+
+function renderEmailRows(){
+  var box = document.getElementById("emailRows");
+  box.innerHTML = "";
+  EMAIL_ACCOUNTS.forEach(function(acc, i){
+    var row = document.createElement("div");
+    row.className = "cfgRow";
+    row.innerHTML =
+      '<input type="text" data-f="apelido" placeholder="Apelido" value="'+escapeHtml(acc.apelido)+'">' +
+      '<input type="color" data-f="cor" value="'+acc.cor+'">' +
+      '<input type="text" data-f="email" placeholder="e-mail" value="'+escapeHtml(acc.email)+'" style="flex-basis:60%;">' +
+      '<input type="text" data-f="host" placeholder="host IMAP" value="'+escapeHtml(acc.host)+'" style="flex-basis:35%;">' +
+      '<input type="password" data-f="senhaApp" placeholder="senha de app (16 letras)" value="'+escapeHtml(acc.senhaApp)+'" style="flex-basis:100%;margin-top:4px;">' +
+      '<button class="rm">✕</button>';
+    row.querySelector('[data-f="apelido"]').addEventListener("input", function(){ acc.apelido = this.value; });
+    row.querySelector('[data-f="cor"]').addEventListener("input", function(){ acc.cor = this.value; });
+    row.querySelector('[data-f="email"]').addEventListener("input", function(){ acc.email = this.value.trim(); });
+    row.querySelector('[data-f="host"]').addEventListener("input", function(){ acc.host = this.value.trim(); });
+    row.querySelector('[data-f="senhaApp"]').addEventListener("input", function(){ acc.senhaApp = this.value.trim(); });
+    row.querySelector(".rm").addEventListener("click", function(){ EMAIL_ACCOUNTS.splice(i,1); renderEmailRows(); });
+    box.appendChild(row);
+  });
+}
+document.getElementById("addEmailBtn").addEventListener("click", function(){
+  EMAIL_ACCOUNTS.push({ id:"em"+Date.now(), email:"", senhaApp:"", apelido:"Nova conta", cor: CONFIG.themeColor, host:"imap.gmail.com" });
+  renderEmailRows();
+});
+
+function openSettings(){
+  renderCalendarRows();
+  renderEmailRows();
+  document.getElementById("newsSubjectsInput").value = NEWS_SUBJECTS.join(", ");
+  document.getElementById("digestCityInput").value = DIGEST_CITY;
+  var level = MODEL_LEVEL_BY_ID[CONFIG.model] || "equilibrado";
+  document.querySelectorAll('input[name="modelLevel"]').forEach(function(r){ r.checked = (r.value === level); });
+  document.getElementById("economyToggle").checked = ECONOMY_MODE;
+  document.getElementById("settingsOverlay").style.display = "flex";
+}
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+
+document.getElementById("settingsCloseBtn").addEventListener("click", function(){
+  saveCalendars();
+  saveEmailAccounts();
+  NEWS_SUBJECTS = document.getElementById("newsSubjectsInput").value.split(",").map(function(s){return s.trim();}).filter(Boolean);
+  saveNewsSubjects();
+  DIGEST_CITY = document.getElementById("digestCityInput").value.trim() || DEFAULT_DIGEST_CITY;
+  saveDigestCity();
+  var checked = document.querySelector('input[name="modelLevel"]:checked');
+  if(checked){ CONFIG.model = MODEL_MAP[checked.value]; saveModelSelection(checked.value); }
+  ECONOMY_MODE = document.getElementById("economyToggle").checked;
+  saveEconomy(ECONOMY_MODE);
+  document.getElementById("settingsOverlay").style.display = "none";
+  loadAllCalendars();
+  loadAllEmails();
+  loadAllNews(false);
+});
+
+/* ---------- Botões de recarregar dos painéis ---------- */
+document.getElementById("agendaReloadBtn").addEventListener("click", function(){ loadAllCalendars(); });
+document.getElementById("emailsReloadBtn").addEventListener("click", function(){ loadAllEmails(); });
+document.getElementById("noticiasReloadBtn").addEventListener("click", function(){ loadAllNews(true); });
+
+/* ---------- Boot dos módulos novos (na ativação do sistema) ---------- */
+loadModuleSettings();
+document.getElementById("activateBtn").addEventListener("click", function(){
+  loadAllCalendars();
+  loadAllEmails();
+  loadAllNews(false);
+  maybeAutoDigest();
+  setInterval(loadAllCalendars, 10*60*1000);
+  setInterval(loadAllEmails, 15*60*1000);
+  setInterval(function(){ loadAllNews(false); }, 30*60*1000);
+});
+
+})();
+</script>
+</body>
+</html>
